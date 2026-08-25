@@ -148,11 +148,39 @@ export default function AuthModal({ isOpen, onClose, onNavigate, onLoginSuccess 
               </p>
             </div>
 
+            {/* Segmented Mode Tab Switcher */}
+            <div style={styles.tabSwitcher}>
+              <button 
+                type="button"
+                onClick={() => { setIsLogin(true); setErrorMessage(''); }}
+                style={{
+                  ...styles.tabSwitchBtn,
+                  ...(isLogin ? styles.tabSwitchActive : styles.tabSwitchInactive)
+                }}
+              >
+                <span>🔑 로그인</span>
+              </button>
+              <button 
+                type="button"
+                onClick={() => {
+                  onClose();
+                  if (onNavigate) onNavigate('/signup');
+                }}
+                style={{
+                  ...styles.tabSwitchBtn,
+                  ...(!isLogin ? styles.tabSwitchActive : styles.tabSwitchInactive)
+                }}
+              >
+                <span>✨ 회원가입</span>
+              </button>
+            </div>
+
             {errorMessage && (
               <div style={styles.errorBox}>
                 {errorMessage}
               </div>
             )}
+
 
             <form onSubmit={handleSubmit} style={styles.form}>
               {!isLogin && (
@@ -327,12 +355,44 @@ const styles = {
     cursor: 'pointer',
   },
   header: {
-    marginBottom: '22px',
+    marginBottom: '16px',
     textAlign: 'center',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
   },
+  tabSwitcher: {
+    display: 'flex',
+    backgroundColor: '#f1f5f9',
+    borderRadius: '14px',
+    padding: '4px',
+    marginBottom: '20px',
+    border: '1px solid #e2e8f0',
+  },
+  tabSwitchBtn: {
+    flex: 1,
+    padding: '10px 16px',
+    borderRadius: '10px',
+    border: 'none',
+    fontSize: '14px',
+    fontWeight: '700',
+    cursor: 'pointer',
+    transition: 'all 0.2s ease',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '6px',
+  },
+  tabSwitchActive: {
+    backgroundColor: 'var(--primary)',
+    color: 'white',
+    boxShadow: '0 4px 12px rgba(26, 38, 28, 0.2)',
+  },
+  tabSwitchInactive: {
+    backgroundColor: 'transparent',
+    color: '#64748b',
+  },
+
   brandBadge: {
     display: 'inline-flex',
     alignItems: 'center',
