@@ -72,13 +72,14 @@ const MENU_ITEMS = [
 ];
 
 const INSTAGRAM_POSTS = [
-  { id: 1, img: baseballViewReel, likes: 1559, comments: 84, isReel: true, desc: '📍 보문산 유씨네부엌 뷰! 대전 야구장(한화생명 볼파크)이 내려다보이는 뷰맛집 명당에서 신선한 샤브샤브 즐기세요! ⚾️⛰️', tag: '#유씨네부엌 #대전야구장뷰 #보문산전망대 #한화생명볼파크' },
-  { id: 2, img: pizzaGorgonzola, likes: 342, comments: 48, desc: '갓 구워 노릇노릇 고소한 고르곤졸라 피자에 꿀 한 입! 보문산 나들이 후 꿀조합 피자 어떠세요? 🍕🍯', tag: '#유씨네부엌 #고르곤졸라피자 #보문산맛집' },
-  { id: 3, img: mushroomBeefShabu, likes: 289, comments: 34, desc: '노루궁뎅이버섯과 동충하초가 가득! 진하게 우려낸 버섯 소고기 샤브샤브로 건강한 한 끼 채우세요 🍄🍲', tag: '#버섯소고기샤브 #대전샤브샤브' },
-  { id: 4, img: shabuHero, likes: 412, comments: 62, desc: '샤브샤브와 피자를 동시에! 온 가족이 함께 즐기기 좋은 유씨네부엌 시그니처 엉뚱샤브 세트 💚', tag: '#엉뚱샤브 #대전가족외식 #보문산등산' },
-  { id: 5, img: vegetableBeefShabu, likes: 256, comments: 29, desc: '매일 아침 공수하는 신선한 친환경 야채와 야들야들 등심 소고기! 담백하고 시원한 국물이 최고입니다 🥬🥩', tag: '#야채소고기샤브 #대전중구맛집' },
-  { id: 6, img: beefPlate, likes: 310, comments: 41, desc: '마블링이 촘촘한 특수부위 부채살 수북하게 탑 쌓아 드립니다! 고기 좋아하시는 분들 모이세요 😉🥩', tag: '#부채살추가 #샤브샤브고기' }
+  { id: 1, img: baseballViewReel, likes: 1559, comments: 84, isReel: true, linkUrl: 'https://www.instagram.com/ussine.kitchen/reel/DcXKGfrTsp4/', desc: '대전한화생명볼파크 내려다보고 싶으시면, 보문산 큰나무 전망대로! 저녁에 봐도 너무 예뻐요 🦅 ❤️', tag: '#유씨네부엌 #보문산맛집' },
+  { id: 2, img: pizzaGorgonzola, likes: 342, comments: 48, isReel: false, linkUrl: 'https://www.instagram.com/ussine.kitchen/', desc: '갓 구워 노릇노릇 고소한 고르곤졸라 피자에 꿀 한 입! 보문산 나들이 후 꿀조합 피자 어떠세요? 🍕🍯', tag: '#유씨네부엌 #고르곤졸라피자 #보문산맛집' },
+  { id: 3, img: mushroomBeefShabu, likes: 289, comments: 34, isReel: false, linkUrl: 'https://www.instagram.com/ussine.kitchen/', desc: '노루궁뎅이버섯과 동충하초가 가득! 진하게 우려낸 버섯 소고기 샤브샤브로 건강한 한 끼 채우세요 🍄🍲', tag: '#버섯소고기샤브 #대전샤브샤브' },
+  { id: 4, img: shabuHero, likes: 412, comments: 62, isReel: false, linkUrl: 'https://www.instagram.com/ussine.kitchen/', desc: '샤브샤브와 피자를 동시에! 온 가족이 함께 즐기기 좋은 유씨네부엌 시그니처 엉뚱샤브 세트 💚', tag: '#엉뚱샤브 #대전가족외식 #보문산등산' },
+  { id: 5, img: vegetableBeefShabu, likes: 256, comments: 29, isReel: false, linkUrl: 'https://www.instagram.com/ussine.kitchen/', desc: '매일 아침 공수하는 신선한 친환경 야채와 야들야들 등심 소고기! 담백하고 시원한 국물이 최고입니다 🥬🥩', tag: '#야채소고기샤브 #대전중구맛집' },
+  { id: 6, img: beefPlate, likes: 310, comments: 41, isReel: false, linkUrl: 'https://www.instagram.com/ussine.kitchen/', desc: '마블링이 촘촘한 특수부위 부채살 수북하게 탑 쌓아 드립니다! 고기 좋아하시는 분들 모이세요 😉🥩', tag: '#부채살추가 #샤브샤브고기' }
 ];
+
 
 
 const REVIEWS = [
@@ -387,12 +388,13 @@ function Home({ _onOpenAuth, onNavigate }) {
 
               <a 
                 key={post.id} 
-                href="https://www.instagram.com/ussine.kitchen/" 
+                href={post.linkUrl || "https://www.instagram.com/ussine.kitchen/"} 
                 target="_blank" 
                 rel="noopener noreferrer" 
                 style={{ ...styles.instaCard, textDecoration: 'none', color: 'inherit' }} 
                 className="card"
               >
+
                 <div style={styles.instaImgPlaceholder}>
                   <div style={{
                     ...styles.instaImgBackground,
