@@ -114,7 +114,8 @@ button {
   font-family: var(--font-sans);
   cursor: pointer;
   border: none;
-  background: none;
+  background: transparent;
+  background-color: transparent;
   outline: none;
   transition: var(--transition-smooth);
 }
@@ -129,6 +130,35 @@ button {
   font-weight: 500;
   border-radius: var(--border-radius-md);
   transition: var(--transition-smooth);
+}
+
+.btn-signup {
+  width: 100% !important;
+  padding: 18px 24px !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  border-radius: 16px !important;
+  border: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  color: #ffffff !important;
+  background-color: hsl(140, 32%, 18%) !important;
+  background-image: linear-gradient(135deg, hsl(140, 32%, 18%) 0%, hsl(140, 45%, 12%) 100%) !important;
+  cursor: pointer !important;
+  box-shadow: 0 8px 24px hsla(140, 32%, 18%, 0.35) !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-signup:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 12px 28px hsla(140, 32%, 18%, 0.5) !important;
+  background-color: hsl(140, 40%, 12%) !important;
+}
+
+.btn-signup:active {
+  transform: translateY(0) !important;
 }
 
 .btn-primary {
@@ -437,4 +467,63 @@ tr:hover td {
     align-items: stretch;
   }
 }
+
+/* ==========================================================================
+   Mobile First Responsive Design & Touch Optimization (@media max-width: 768px)
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  /* Container Padding */
+  .container {
+    padding: 0 16px !important;
+  }
+
+  /* Prevent iOS Safari 16px auto-zoom on input focus */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="tel"],
+  select,
+  textarea {
+    font-size: 16px !important;
+    min-height: 48px !important;
+  }
+
+  /* Mobile Responsive Grids */
+  .grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  /* Hero Headings */
+  h1 {
+    font-size: 28px !important;
+    line-height: 1.3 !important;
+  }
+
+  h2 {
+    font-size: 22px !important;
+  }
+
+  /* Card Padding */
+  .card {
+    padding: 20px 16px !important;
+    border-radius: var(--border-radius-md) !important;
+  }
+
+  /* Tables Horizontal Scroll */
+  .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 16px;
+  }
+
+  /* Mobile Full-width Buttons */
+  .btn-mobile-full {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+}
+
 

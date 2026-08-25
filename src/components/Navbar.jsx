@@ -1,19 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { LogIn, Settings, Menu, X, Utensils } from 'lucide-react';
+import React, { useState, useEffect, memo } from 'react';
+import { LogIn, UserPlus, User, Menu, X } from 'lucide-react';
 
-export default function Navbar({ currentPath, onNavigate, onOpenAuth }) {
+
+function Navbar({ currentPath, onNavigate, onOpenAuth, user, onLogout }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
-      if (window.scrollY > 50) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
-      }
+      setIsScrolled(window.scrollY > 50);
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -33,6 +30,7 @@ export default function Navbar({ currentPath, onNavigate, onOpenAuth }) {
   };
 
   const isHome = currentPath === '/';
+
 
   return (
     <nav style={{
@@ -63,19 +61,41 @@ export default function Navbar({ currentPath, onNavigate, onOpenAuth }) {
 
         {/* Action Buttons */}
         <div style={styles.actions}>
-          <button 
-            onClick={() => onNavigate(currentPath === '/admin' ? '/' : '/admin')} 
-            style={styles.adminBtn}
-            title={currentPath === '/admin' ? '홈으로' : '관리자페이지'}
-          >
-            <Settings size={18} />
-            <span style={styles.btnText}>{currentPath === '/admin' ? '홈페이지' : '관리자'}</span>
-          </button>
           
-          <button onClick={onOpenAuth} style={styles.loginBtn}>
-            <LogIn size={18} />
-            <span style={styles.btnText}>로그인 / 가입</span>
-          </button>
+          {user ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 12px',
+                backgroundColor: 'var(--bg-secondary)',
+                border: '1px solid var(--border-color)',
+                borderRadius: 'var(--border-radius-md)',
+                fontSize: '13px',
+                fontWeight: '600',
+                color: 'var(--primary)'
+              }}>
+                <User size={16} />
+                <span>{user.user_metadata?.full_name || user.email?.split('@')[0]}님</span>
+              </div>
+              <button onClick={onLogout} style={styles.loginBtn}>
+                <LogIn size={18} />
+                <span style={styles.btnText}>로그아웃</span>
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <button onClick={onOpenAuth} style={styles.loginBtn}>
+                <LogIn size={18} />
+                <span style={styles.btnText}>로그인</span>
+              </button>
+              <button onClick={() => onNavigate('/signup')} style={styles.signUpBtn}>
+                <UserPlus size={18} />
+                <span style={styles.btnText}>회원가입</span>
+              </button>
+            </div>
+          )}
 
           {/* Mobile Menu Toggle */}
           <button style={styles.mobileToggle} onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
@@ -101,26 +121,54 @@ export default function Navbar({ currentPath, onNavigate, onOpenAuth }) {
             )}
             
             <div style={styles.mobileActions}>
-              <button 
-                onClick={() => { onNavigate(currentPath === '/admin' ? '/' : '/admin'); setIsMobileMenuOpen(false); }} 
-                className="btn btn-secondary"
-                style={{ width: '100%', padding: '10px' }}
-              >
-                <Settings size={18} />
-                {currentPath === '/admin' ? '홈페이지 바로가기' : '관리자 모드'}
-              </button>
-              <button 
-                onClick={() => { onOpenAuth(); setIsMobileMenuOpen(false); }} 
-                className="btn btn-primary"
-                style={{ width: '100%', padding: '10px' }}
-              >
-                <LogIn size={18} />
-                로그인 / 회원가입
-              </button>
+              {user ? (
+                <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{
+                    padding: '8px 12px',
+                    backgroundColor: 'var(--bg-secondary)',
+                    borderRadius: 'var(--border-radius-md)',
+                    textAlign: 'center',
+                    fontSize: '13px',
+                    fontWeight: '600',
+                    color: 'var(--primary)'
+                  }}>
+                    👤 {user.user_metadata?.full_name || user.email}님 로그인 중
+                  </div>
+                  <button 
+                    onClick={() => { onLogout(); setIsMobileMenuOpen(false); }} 
+                    className="btn btn-secondary"
+                    style={{ width: '100%', padding: '10px' }}
+                  >
+                    <LogIn size={18} />
+                    로그아웃
+                  </button>
+                </div>
+              ) : (
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+                  <button 
+                    onClick={() => { onOpenAuth(); setIsMobileMenuOpen(false); }} 
+                    className="btn btn-secondary"
+                    style={{ width: '100%', padding: '10px' }}
+                  >
+                    <LogIn size={18} />
+                    로그인
+                  </button>
+                  <button 
+                    onClick={() => { onNavigate('/signup'); setIsMobileMenuOpen(false); }} 
+                    className="btn btn-primary"
+                    style={{ width: '100%', padding: '10px' }}
+                  >
+                    <UserPlus size={18} />
+                    회원가입
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
+
     </nav>
   );
 }
@@ -186,9 +234,13 @@ const styles = {
     fontWeight: '500',
     color: 'var(--text-secondary)',
     opacity: 0.85,
-    padding: '8px 4px',
+    padding: '8px 12px',
     position: 'relative',
     transition: 'var(--transition-fast)',
+    background: 'transparent',
+    backgroundColor: 'transparent',
+    border: 'none',
+    outline: 'none',
   },
   actions: {
     display: 'flex',
@@ -215,10 +267,28 @@ const styles = {
     fontSize: '14px',
     fontWeight: '500',
     borderRadius: 'var(--border-radius-md)',
-    backgroundColor: 'var(--primary)',
-    color: 'var(--bg-primary)',
+    backgroundColor: 'var(--bg-secondary)',
+    color: 'var(--primary)',
+    border: '1px solid var(--border-color)',
     transition: 'var(--transition-fast)',
+    cursor: 'pointer',
   },
+  signUpBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    padding: '8px 14px',
+    fontSize: '14px',
+    fontWeight: '600',
+    borderRadius: 'var(--border-radius-md)',
+    backgroundColor: 'var(--primary)',
+    color: 'white',
+    border: 'none',
+    boxShadow: 'var(--shadow-sm)',
+    transition: 'var(--transition-fast)',
+    cursor: 'pointer',
+  },
+
   btnText: {
     display: 'none', // hide text on small screens, show via desktop rules
   },
@@ -295,3 +365,5 @@ const injectMediaStyles = () => {
   document.head.appendChild(style);
 };
 injectMediaStyles();
+
+export default memo(Navbar);

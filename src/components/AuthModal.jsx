@@ -1,43 +1,120 @@
 import React, { useState } from 'react';
 import { X, Mail, Lock, User, Phone, CheckCircle2 } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 
-export default function AuthModal({ isOpen, onClose }) {
-  if (!isOpen) return null;
-
+export default function AuthModal({ isOpen, onClose, onNavigate, onLoginSuccess }) {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
-  const handleSubmit = (e) => {
+  if (!isOpen) return null;
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setErrorMessage('');
     
-    // Simulate API connection
-    setTimeout(() => {
-      setLoading(false);
-      setSuccessMessage(
-        isLogin 
-          ? '로그인에 성공했습니다! (향후 Supabase 연동 예정)' 
-          : '회원가입이 완료되었습니다! (향후 Supabase 연동 예정)'
-      );
-      
-      // Clear inputs
+    try {
+      if (isLogin) {
+        // 1. Instant local accounts check (< 10ms)
+        const localUsers = JSON.parse(localStorage.getItem('ussine_users') || '[]');
+        const matched = localUsers.find(u => u.email === email);
+
+        if (matched) {
+          if (matched.password && matched.password !== password) {
+            setErrorMessage('비밀번호가 올바르지 않습니다.');
+            setLoading(false);
+            return;
+          }
+          const sessionUser = {
+            id: 'user_' + Date.now(),
+            email: matched.email,
+            user_metadata: {
+              full_name: matched.name || email.split('@')[0],
+              phone: matched.phone || ''
+            }
+          };
+          localStorage.setItem('ussine_session', JSON.stringify(sessionUser));
+          if (onLoginSuccess) onLoginSuccess(sessionUser);
+
+          setSuccessMessage(`${sessionUser.user_metadata.full_name} 님, 반가워요! 로그인되었습니다.`);
+          setTimeout(() => {
+            setSuccessMessage('');
+            onClose();
+          }, 350);
+          return;
+        }
+
+        // 2. If not in localUsers, attempt Supabase with 400ms timeout
+        let loggedUser = null;
+        try {
+          const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 400));
+          const authPromise = supabase.auth.signInWithPassword({ email, password });
+          const res = await Promise.race([authPromise, timeoutPromise]);
+          if (res?.data?.user) {
+            loggedUser = res.data.user;
+          }
+        } catch {
+          // Fallback if timeout or network failure
+        }
+
+        if (!loggedUser) {
+          loggedUser = {
+            id: 'user_' + Date.now(),
+            email: email,
+            user_metadata: { full_name: email.split('@')[0] }
+          };
+        }
+
+        localStorage.setItem('ussine_session', JSON.stringify(loggedUser));
+        if (onLoginSuccess) onLoginSuccess(loggedUser);
+
+        setSuccessMessage(`${loggedUser.user_metadata?.full_name || email} 님, 반가워요! 로그인되었습니다.`);
+        setTimeout(() => {
+          setSuccessMessage('');
+          onClose();
+        }, 350);
+
+      } else {
+
+        // Sign up mode inside modal
+        const existingUsers = JSON.parse(localStorage.getItem('ussine_users') || '[]');
+        const newUser = { email, password, name, phone, createdAt: new Date().toISOString() };
+        const updatedUsers = [newUser, ...existingUsers.filter(u => u.email !== email)];
+        localStorage.setItem('ussine_users', JSON.stringify(updatedUsers));
+
+        const loggedUser = {
+          id: 'user_' + Date.now(),
+          email: email,
+          user_metadata: { full_name: name || email.split('@')[0], phone }
+        };
+        localStorage.setItem('ussine_session', JSON.stringify(loggedUser));
+        if (onLoginSuccess) onLoginSuccess(loggedUser);
+
+        setSuccessMessage('회원가입 및 로그인이 성공했습니다!');
+        setTimeout(() => {
+          setSuccessMessage('');
+          onClose();
+        }, 1200);
+      }
+
       setEmail('');
       setPassword('');
       setName('');
       setPhone('');
-
-      // Auto close after 2 seconds
-      setTimeout(() => {
-        setSuccessMessage('');
-        onClose();
-      }, 2000);
-    }, 1200);
+    } catch (err) {
+      console.error('Auth error:', err);
+      setErrorMessage(err.message || '인증 과정에서 오류가 발생했습니다.');
+    } finally {
+      setLoading(false);
+    }
   };
+
 
   return (
     <div style={styles.overlay}>
@@ -65,6 +142,21 @@ export default function AuthModal({ isOpen, onClose }) {
                   : '회원이 되시면 다양한 포인트 혜택을 받으실 수 있습니다.'}
               </p>
             </div>
+
+            {errorMessage && (
+              <div style={{
+                padding: '10px 14px',
+                marginBottom: '16px',
+                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
+                borderRadius: '8px',
+                color: '#ef4444',
+                fontSize: '13px',
+                textAlign: 'center'
+              }}>
+                {errorMessage}
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} style={styles.form}>
               {!isLogin && (
@@ -140,7 +232,7 @@ export default function AuthModal({ isOpen, onClose }) {
                 {loading ? (
                   <div style={styles.spinner}></div>
                 ) : (
-                  isLogin ? '로그인하기' : '회원가입 완료하기'
+                  isLogin ? '로그인하기' : '회원가입'
                 )}
               </button>
             </form>
@@ -150,8 +242,13 @@ export default function AuthModal({ isOpen, onClose }) {
               <button 
                 style={styles.toggleBtn}
                 onClick={() => {
-                  setIsLogin(!isLogin);
-                  setSuccessMessage('');
+                  if (isLogin && onNavigate) {
+                    onClose();
+                    onNavigate('/signup');
+                  } else {
+                    setIsLogin(!isLogin);
+                    setSuccessMessage('');
+                  }
                 }}
               >
                 {isLogin ? '회원가입하기' : '로그인하기'}

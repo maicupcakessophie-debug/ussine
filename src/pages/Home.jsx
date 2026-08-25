@@ -1,10 +1,89 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback, memo } from 'react';
 import { Calendar, Users, Clock, Phone, MapPin, ChevronRight, Heart, MessageCircle, Star, Sparkles, Send } from 'lucide-react';
 import shabuHero from '../assets/shabushabu_hero.jpg';
-import pizzaGorgonzola from '../assets/pizza_gorgonzola.png';
-import beefPlate from '../assets/beef_plate.png';
+import mushroomBeefShabu from '../assets/mushroom_beef_shabu.jpg';
+import vegetableBeefShabu from '../assets/vegetable_beef_shabu.jpg';
+import pizzaGorgonzola from '../assets/pizza_gorgonzola.jpg';
+import beefPlate from '../assets/beef_plate.jpg';
+import mushroomPlate from '../assets/mushroom_plate.jpg';
+import aboutMushroomShabu from '../assets/about_mushroom_shabu.jpg';
 
-export default function Home({ onOpenAuth }) {
+// Static Data Constants (Extracted outside to avoid re-allocation on re-renders)
+const MENU_ITEMS = [
+  {
+    id: 'eongttung',
+    name: '엉뚱샤브',
+    price: '20,000원',
+    category: 'shabu',
+    desc: '모둠 버섯 샤브샤브에 달콤하고 고소한 고르곤졸라 피자가 포함되어 아이들과 함께 즐기기 좋은 시그니처 메뉴입니다.',
+    tags: ['대표메뉴', '피자세트', '소고기 포함'],
+    img: shabuHero,
+    badge: '인기 최고'
+  },
+  {
+    id: 'mushroom',
+    name: '버섯소고기샤브',
+    price: '18,000원',
+    category: 'shabu',
+    desc: '자연의 향을 가득 담은 다채로운 버섯(노루궁뎅이, 느타리, 팽이 등)과 신선한 채소, 소고기 등심이 어우러진 웰빙 샤브샤브.',
+    tags: ['건강식', '버섯듬뿍', '웰빙'],
+    img: mushroomBeefShabu,
+  },
+  {
+    id: 'vegetable',
+    name: '야채소고기샤브',
+    price: '14,000원',
+    category: 'shabu',
+    desc: '매일 아침 공수하는 신선한 친환경 야채와 깔끔한 육수, 야들야들한 등심 소고기로 차려지는 깊고 담백한 정통 샤브샤브.',
+    tags: ['기본메뉴', '신선야채', '가성비'],
+    img: vegetableBeefShabu,
+  },
+  {
+    id: 'gorgonzola',
+    name: '고르곤졸라피자',
+    price: '12,000원',
+    category: 'sides',
+    desc: '고소한 고르곤졸라치즈와 모짜렐라 치즈를 아낌없이 넣고 바삭하게 구워진 피자에 꿀을 찍어 먹는 엉뚱한 별미',
+    tags: ['단품가능', '포장가능'],
+    img: pizzaGorgonzola,
+    badge: '세트 강추'
+  },
+  {
+    id: 'beef',
+    name: '특수부위 부채살 추가 (240g)',
+    price: '13,000원',
+    category: 'sides',
+    desc: '샤브샤브의 풍미를 더해줄 엄선된 특수부위 부채살 추가.',
+    tags: ['고기추가', '부채살', '특수부위'],
+    img: beefPlate,
+  },
+  {
+    id: 'extra-mush',
+    name: '버섯 한접시 추가',
+    price: '12,000원',
+    category: 'sides',
+    desc: '노루궁뎅이, 동충하초, 황금팽이 등 신선하고 다양한 버섯과 야채가 들어있는 버섯 한접시 추가',
+    tags: ['버섯추가'],
+    img: mushroomPlate,
+  }
+];
+
+const INSTAGRAM_POSTS = [
+  { id: 1, img: pizzaGorgonzola, likes: 342, comments: 48, desc: '갓 구워 노릇노릇 고소한 고르곤졸라 피자에 꿀 한 입! 보문산 나들이 후 꿀조합 피자 어떠세요? 🍕🍯', tag: '#유씨네부엌 #고르곤졸라피자 #보문산맛집' },
+  { id: 2, img: mushroomBeefShabu, likes: 289, comments: 34, desc: '노루궁뎅이버섯과 동충하초가 가득! 진하게 우려낸 버섯 소고기 샤브샤브로 건강한 한 끼 채우세요 🍄🍲', tag: '#버섯소고기샤브 #대전샤브샤브' },
+  { id: 3, img: shabuHero, likes: 412, comments: 62, desc: '샤브샤브와 피자를 동시에! 온 가족이 함께 즐기기 좋은 유씨네부엌 시그니처 엉뚱샤브 세트 💚', tag: '#엉뚱샤브 #대전가족외식 #보문산등산' },
+  { id: 4, img: vegetableBeefShabu, likes: 256, comments: 29, desc: '매일 아침 공수하는 신선한 친환경 야채와 야들야들 등심 소고기! 담백하고 시원한 국물이 최고입니다 🥬🥩', tag: '#야채소고기샤브 #대전중구맛집' },
+  { id: 5, img: beefPlate, likes: 310, comments: 41, desc: '마블링이 촘촘한 특수부위 부채살 수북하게 탑 쌓아 드립니다! 고기 좋아하시는 분들 모이세요 😉🥩', tag: '#부채살추가 #샤브샤브고기' },
+  { id: 6, img: mushroomPlate, likes: 378, comments: 55, desc: '신선함이 살아있는 버섯 한접시 추가! 영양 풍부한 황금팽이와 다양한 버섯으로 풍성한 샤브 완성 🍄✨', tag: '#버섯한접시 #대전맛집 #유씨네부엌' }
+];
+
+const REVIEWS = [
+  { name: '김*현', rating: 5, date: '2026.07.10', content: '부모님 모시고 갔는데 버섯 종류도 다양하고 야채가 정말 신선해요! 피자랑 샤브샤브 조합이 좀 엉뚱하다고 생각했는데 진짜 맛있게 먹었습니다. 사장님도 넘 유쾌하고 친절해요.', source: '네이버 예약 방문자' },
+  { name: '이*진', rating: 5, date: '2026.07.05', content: '보문산 등산하고 내려오는 길에 항상 들르는 참새방앗간이에요. 엉뚱샤브 시키면 피자랑 샤브 둘다 먹을 수 있어서 행복합니다. 야채 다 먹고 칼국수랑 죽까지 먹고나면 배 터져요!', source: '네이버 스마트플레이스' },
+  { name: 'Park*', rating: 4.8, date: '2026.06.28', content: '매장도 깔끔하고 주차장이 잘 되어 있어서 편합니다. 버섯샤브 국물이 엄청 깊고 자극적이지 않아서 아이들 건강식으로도 너무 좋네요. 다음에는 주말 점심 일찍 가야겠어요.', source: '네이버 영수증 리뷰' }
+];
+
+function Home({ _onOpenAuth, onNavigate }) {
   const [activeMenuTab, setActiveMenuTab] = useState('all');
   
   // Reservation form state
@@ -16,81 +95,7 @@ export default function Home({ onOpenAuth }) {
   const [reserveMenu, setReserveMenu] = useState('엉뚱샤브');
   const [isReserved, setIsReserved] = useState(false);
 
-  const menuItems = [
-    {
-      id: 'eongttung',
-      name: '엉뚱샤브',
-      price: '20,000원',
-      category: 'shabu',
-      desc: '모둠 버섯 샤브샤브에 달콤하고 고소한 고르곤졸라 피자가 포함되어 아이들과 함께 즐기기 좋은 시그니처 메뉴입니다.',
-      tags: ['대표메뉴', '피자세트', '소고기 포함'],
-      img: shabuHero,
-      badge: '인기 최고'
-    },
-    {
-      id: 'mushroom',
-      name: '버섯샤브',
-      price: '18,000원',
-      category: 'shabu',
-      desc: '자연의 향을 가득 담은 다채로운 버섯(노루궁뎅이, 느타리, 팽이 등)과 신선한 채소, 소고기 등심이 어우러진 웰빙 샤브샤브.',
-      tags: ['건강식', '버섯듬뿍', '웰빙'],
-      img: shabuHero,
-    },
-    {
-      id: 'vegetable',
-      name: '야채샤브',
-      price: '15,000원',
-      category: 'shabu',
-      desc: '매일 아침 공수하는 신선한 친환경 야채와 깔끔한 육수, 야들야들한 등심 소고기로 차려지는 깊고 담백한 정통 샤브샤브.',
-      tags: ['기본메뉴', '신선야채', '가성비'],
-      img: shabuHero,
-    },
-    {
-      id: 'gorgonzola',
-      name: '고르곤졸라 피자',
-      price: '12,000원',
-      category: 'sides',
-      desc: '고소한 고르곤졸라치즈와 모짜렐라 치즈를 아낌없이 넣고 바삭하게 구워진 피자에 꿀을 찍어 먹는 엉뚱한 별미',
-      tags: ['단품가능', '화덕피자', '포장가능'],
-      img: pizzaGorgonzola,
-      badge: '세트 강추'
-    },
-    {
-      id: 'beef',
-      name: '특수부위 부채살 추가 (240g)',
-      price: '13,000원',
-      category: 'sides',
-      desc: '샤브샤브의 풍미를 더해줄 엄선된 특수부위 부채살 추가.',
-      tags: ['고기추가', '부채살', '특수부위'],
-      img: beefPlate,
-    },
-    {
-      id: 'extra-mush',
-      name: '모둠 버섯 추가',
-      price: '7,000원',
-      category: 'sides',
-      desc: '노루궁뎅이 버섯 등 신선하고 특색 있는 고급 영양 버섯 모둠 추가.',
-      tags: ['버섯추가'],
-      img: shabuHero,
-    }
-  ];
-
-  const instagramPosts = [
-    { id: 1, likes: 245, comments: 38, desc: '보문산 공기 좋은 날, 따뜻한 엉뚱샤브에 꿀 찍은 고르곤졸라 피자 한 입 어떠세요? 🍕🍲', tag: '#유씨네부엌 #보문산맛집' },
-    { id: 2, likes: 189, comments: 24, desc: '오늘 아침 배송된 신선한 채소들! 건강한 버섯 드시러 오세요. 노루궁뎅이 버섯이 제철입니다. 🍄✨', tag: '#샤브샤브맛집 #대전샤브샤브' },
-    { id: 3, likes: 312, comments: 56, desc: '주말엔 브레이크 타임 없이 달립니다! 부모님 모시고 가기 딱 좋은 건강한 밥상 💚', tag: '#대전맛집 #보문산등산 #가족외식' },
-    { id: 4, likes: 220, comments: 19, desc: '뜨끈한 육수에 칼국수 끓여먹고 고소한 영양죽으로 마무리! 보문산 유씨네부엌 풀코스 🍜🍚', tag: '#대전중구맛집 #대사동맛집' },
-    { id: 5, likes: 156, comments: 12, desc: '피자 포장도 가능해요! 등산 후에 먹는 고소한 화덕 피자 맛은 등산러들의 숨겨진 단골 꿀조합 😉', tag: '#피자맛집 #보문산둘레길' },
-    { id: 6, likes: 278, comments: 45, desc: '유씨네부엌만의 위트 넘치는 주방 분위기! 기분 좋은 식사 대접해 드리겠습니다! 😊💛', tag: '#유씨네부엌샤브샤브 #친절맛집' }
-  ];
-
-  const reviews = [
-    { name: '김*현', rating: 5, date: '2026.07.10', content: '부모님 모시고 갔는데 버섯 종류도 다양하고 야채가 정말 신선해요! 피자랑 샤브샤브 조합이 좀 엉뚱하다고 생각했는데 진짜 맛있게 먹었습니다. 사장님도 넘 유쾌하고 친절해요.', source: '네이버 예약 방문자' },
-    { name: '이*진', rating: 5, date: '2026.07.05', content: '보문산 등산하고 내려오는 길에 항상 들르는 참새방앗간이에요. 엉뚱샤브 시키면 피자랑 샤브 둘다 먹을 수 있어서 행복합니다. 야채 다 먹고 칼국수랑 죽까지 먹고나면 배 터져요!', source: '네이버 스마트플레이스' },
-    { name: 'Park*', rating: 4.8, date: '2026.06.28', content: '매장도 깔끔하고 주차장이 잘 되어 있어서 편합니다. 버섯샤브 국물이 엄청 깊고 자극적이지 않아서 아이들 건강식으로도 너무 좋네요. 다음에는 주말 점심 일찍 가야겠어요.', source: '네이버 영수증 리뷰' }
-  ];
-
-  const handleReservation = (e) => {
+  const handleReservation = useCallback((e) => {
     e.preventDefault();
     setIsReserved(true);
     setTimeout(() => {
@@ -99,11 +104,14 @@ export default function Home({ onOpenAuth }) {
       setReservePhone('');
       setReserveDate('');
     }, 4000);
-  };
+  }, []);
 
-  const filteredMenuItems = activeMenuTab === 'all' 
-    ? menuItems 
-    : menuItems.filter(item => item.category === activeMenuTab);
+  const filteredMenuItems = useMemo(() => {
+    return activeMenuTab === 'all' 
+      ? MENU_ITEMS 
+      : MENU_ITEMS.filter(item => item.category === activeMenuTab);
+  }, [activeMenuTab]);
+
 
   return (
     <div style={styles.page}>
@@ -168,7 +176,7 @@ export default function Home({ onOpenAuth }) {
               </p>
               <p style={styles.aboutParagraph}>
                 저희의 자랑인 <strong>‘엉뚱샤브’</strong>는 버섯 가득한 뜨끈한 국물의 샤브샤브를 먹으면서, 
-                달콤하게 꿀을 찍어 먹는 화덕 고르곤졸라 피자를 함께 즐길 수 있는 엉뚱하지만 완벽한 조합을 자랑합니다. 
+                달콤하게 꿀을 찍어 먹는 고르곤졸라 피자를 함께 즐길 수 있는 엉뚱하지만 완벽한 조합을 자랑합니다. 
                 유쾌한 센스와 친절한 정성으로, 손님이 나갈 때 미소 지을 수 있는 정성스러운 한 상을 대접하겠습니다.
               </p>
               <div style={styles.aboutFeatures}>
@@ -190,10 +198,10 @@ export default function Home({ onOpenAuth }) {
             </div>
             
             <div style={styles.aboutImageContainer}>
-              <img src={pizzaGorgonzola} alt="Gorgonzola Pizza Set" style={styles.aboutImage} />
+              <img src={aboutMushroomShabu} alt="버섯소고기샤브" style={styles.aboutImage} />
               <div style={styles.aboutImageOverlayCard} className="glass">
-                <h4 style={{ color: 'var(--accent-mushroom)', fontWeight: '700', marginBottom: '4px' }}>대표 세트 구성</h4>
-                <p style={{ fontSize: '13px', lineHeight: '1.4' }}>버섯샤브 + 등심 소고기 + 화덕 고르곤졸라 피자 + 자가제면 칼국수 + 단호박 영양죽</p>
+                <h4 style={{ color: 'var(--accent-mushroom)', fontWeight: '700', marginBottom: '4px' }}>버섯소고기샤브</h4>
+                <p style={{ fontSize: '13px', lineHeight: '1.4' }}>다양한 버섯과 신선한 야채 + 특수부위 부채살 + 칼국수와 물만두 + 영양죽</p>
               </div>
             </div>
           </div>
@@ -266,26 +274,108 @@ export default function Home({ onOpenAuth }) {
         </div>
       </section>
 
-      {/* 4. INSTAGRAM SECTION */}
+      {/* 4. INSTAGRAM REAL FEED SECTION */}
       <section id="reviews" style={styles.instaSection}>
         <div className="container">
           <div style={styles.sectionHeader}>
-            <span style={styles.sectionSubtitle}>INSTAGRAM @ussine.kitchen</span>
+            <span style={styles.sectionSubtitle}>REAL INSTAGRAM FEED</span>
             <h2 style={styles.sectionTitle}>인스타그램 소통 공간</h2>
             <div style={styles.sectionUnderline}></div>
             <p style={{ marginTop: '12px' }}>
-              유씨네부엌 인스타 공식 계정(<a href="https://www.instagram.com/ussine.kitchen/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', fontWeight: '700', textDecoration: 'underline' }}>@ussine.kitchen</a>)에서 신선한 일상과 이벤트를 전합니다.
+              보문산 유씨네부엌 공식 인스타그램(<a href="https://www.instagram.com/ussine.kitchen/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', fontWeight: '700', textDecoration: 'underline' }}>@ussine.kitchen</a>)의 최신 소식과 신선한 일상을 공유합니다.
             </p>
           </div>
 
+          {/* Real Instagram Profile Banner */}
+          <div style={{
+            maxWidth: '680px',
+            margin: '0 auto 36px',
+            padding: '24px 28px',
+            borderRadius: 'var(--border-radius-lg)',
+            backgroundColor: 'var(--bg-card)',
+            boxShadow: 'var(--shadow-md)',
+            border: '1px solid var(--border-color)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '20px',
+            flexWrap: 'wrap'
+          }} className="card anim-fade">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              {/* Instagram Gradient Ring Profile Avatar */}
+              <div style={{
+                padding: '3px',
+                background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)',
+                borderRadius: '50%',
+                display: 'inline-block'
+              }}>
+                <img 
+                  src="/logo.jpg" 
+                  alt="유씨네부엌" 
+                  style={{
+                    width: '64px',
+                    height: '64px',
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    border: '2px solid white',
+                    display: 'block'
+                  }} 
+                />
+              </div>
+
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <h3 style={{ fontSize: '18px', fontWeight: '800', color: 'var(--text-primary)' }}>
+                    @ussine.kitchen
+                  </h3>
+                  <span style={{ fontSize: '13px', color: '#3897f0' }}>✓</span>
+                </div>
+                <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                  보문산 유씨네부엌샤브샤브🍲
+                </p>
+                <div style={{ display: 'flex', gap: '16px', marginTop: '6px', fontSize: '13px', color: 'var(--text-muted)' }}>
+                  <span>게시물 <strong>80</strong></span>
+                  <span>팔로워 <strong>112</strong></span>
+                  <span>팔로우 <strong>12</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <a 
+              href="https://www.instagram.com/ussine.kitchen/" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="btn"
+              style={{
+                background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)',
+                color: '#ffffff',
+                fontWeight: '700',
+                fontSize: '14px',
+                padding: '10px 20px',
+                borderRadius: '20px',
+                boxShadow: '0 4px 12px rgba(220, 39, 67, 0.25)',
+                textDecoration: 'none'
+              }}
+            >
+              + 인스타그램 팔로우하기 ↗
+            </a>
+          </div>
+
+          {/* Instagram Posts Grid */}
           <div style={styles.instaGrid}>
-            {instagramPosts.map(post => (
-              <div key={post.id} style={styles.instaCard} className="card">
+            {INSTAGRAM_POSTS.map(post => (
+              <a 
+                key={post.id} 
+                href="https://www.instagram.com/ussine.kitchen/" 
+                target="_blank" 
+                rel="noopener noreferrer" 
+                style={{ ...styles.instaCard, textDecoration: 'none', color: 'inherit' }} 
+                className="card"
+              >
                 <div style={styles.instaImgPlaceholder}>
-                  {/* High visual generated graphics or styled color blocks for instagram look */}
                   <div style={{
                     ...styles.instaImgBackground,
-                    backgroundImage: post.id % 2 === 0 ? `url(${shabuHero})` : `url(${pizzaGorgonzola})`
+                    backgroundImage: `url(${post.img})`
                   }}>
                     <div style={styles.instaHoverOverlay}>
                       <span style={styles.instaStat}><Heart size={16} fill="white" /> {post.likes}</span>
@@ -297,8 +387,34 @@ export default function Home({ onOpenAuth }) {
                   <p style={styles.instaDesc}>{post.desc}</p>
                   <span style={styles.instaTag}>{post.tag}</span>
                 </div>
-              </div>
+              </a>
             ))}
+          </div>
+
+          {/* Direct Link Footer Banner */}
+          <div style={{ textAlign: 'center', marginTop: '32px' }}>
+            <a 
+              href="https://www.instagram.com/ussine.kitchen/" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '12px 24px',
+                fontSize: '14.5px',
+                fontWeight: '600',
+                color: 'var(--primary)',
+                backgroundColor: 'var(--primary-alpha)',
+                borderRadius: '30px',
+                border: '1px solid hsla(140, 32%, 18%, 0.15)',
+                textDecoration: 'none',
+                transition: 'var(--transition-fast)'
+              }}
+            >
+              <span>📷 @ussine.kitchen 공식 인스타그램에서 더 많은 실시간 사진 보기</span>
+              <ChevronRight size={16} />
+            </a>
           </div>
         </div>
       </section>
@@ -316,7 +432,7 @@ export default function Home({ onOpenAuth }) {
           </div>
 
           <div style={styles.reviewGrid}>
-            {reviews.map((rev, idx) => (
+            {REVIEWS.map((rev, idx) => (
               <div key={idx} style={styles.reviewCard} className="card">
                 <div style={styles.reviewCardHeader}>
                   <div>
@@ -343,6 +459,7 @@ export default function Home({ onOpenAuth }) {
         </div>
       </section>
 
+
       {/* 6. CONTACT & RESERVATION SECTION */}
       <section id="contact" className="contact-section">
         <div className="container">
@@ -362,8 +479,8 @@ export default function Home({ onOpenAuth }) {
                     <h4 style={styles.infoItemLabel}>주소</h4>
                     <p style={styles.infoItemText}>대전광역시 중구 보문산공원로497번길 109 (대사동)</p>
                     <div style={styles.mapLinkButtons}>
-                      <a href="https://map.naver.com/v5/search/%EB%8C%80%EC%A0%84%20%EC%9C%A0%EC%94%A8%EB%84%A4%EB%B6%80%EC%96%95" target="_blank" rel="noopener noreferrer" style={styles.mapBtn}>네이버 지도</a>
-                      <a href="https://map.kakao.com/?q=%EB%8C%80%EC%A0%84%20%EC%9C%A0%EC%94%A8%EB%84%A4%EB%B6%80%EC%96%95" target="_blank" rel="noopener noreferrer" style={styles.mapBtn}>카카오맵</a>
+                      <a href="https://map.naver.com/v5/search/%EC%9C%A0%EC%94%A8%EB%84%A4%EB%B6%80%EC%97%8C" target="_blank" rel="noopener noreferrer" style={styles.mapBtn}>네이버 지도</a>
+                      <a href="https://map.kakao.com/?q=%EC%9C%A0%EC%94%A8%EB%84%A4%EB%B6%80%EC%97%8C" target="_blank" rel="noopener noreferrer" style={styles.mapBtn}>카카오맵</a>
                     </div>
                   </div>
                 </div>
@@ -501,8 +618,8 @@ export default function Home({ onOpenAuth }) {
                         onChange={(e) => setReserveMenu(e.target.value)}
                       >
                         <option value="엉뚱샤브">엉뚱샤브 (피자세트)</option>
-                        <option value="버섯샤브">버섯샤브 (단품)</option>
-                        <option value="야채샤브">야채샤브 (단품)</option>
+                        <option value="버섯소고기샤브">버섯소고기샤브 (단품)</option>
+                        <option value="야채소고기샤브">야채소고기샤브 (단품)</option>
                         <option value="결정안함">현장 주문</option>
                       </select>
                     </div>
@@ -526,14 +643,33 @@ export default function Home({ onOpenAuth }) {
           <div style={styles.footerMain}>
             <h3 style={{ color: 'white', fontWeight: '800', marginBottom: '12px' }}>유씨네부엌</h3>
             <p style={{ color: 'var(--text-light)', opacity: 0.7, fontSize: '14px', maxWidth: '300px' }}>
-              대전 보문산 입구의 신선한 버섯 샤브샤브와 화덕 피자의 맛있는 만남
+              대전 보문산 입구의 신선한 버섯 샤브샤브와 피자의 맛있는 만남
             </p>
           </div>
           <div style={styles.footerDetails}>
             <p>상호명: 유씨네부엌 | 대표자: 유소정</p>
             <p>주소: 대전광역시 중구 보문산공원로497번길 109 | 전화번호: 042-255-0810</p>
-            <p>사업자등록번호: 305-12-34567 | © 2026 Ussine Kitchen. All Rights Reserved.</p>
+            <p>
+              사업자등록번호: 305-12-34567 | © 2026 Ussine Kitchen. All Rights Reserved.
+              {onNavigate && (
+                <button 
+                  onClick={() => onNavigate('/admin')} 
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'rgba(255, 255, 255, 0.4)',
+                    cursor: 'pointer',
+                    fontSize: '12px',
+                    marginLeft: '12px',
+                    textDecoration: 'underline'
+                  }}
+                >
+                  관리자 페이지
+                </button>
+              )}
+            </p>
           </div>
+
         </div>
       </footer>
 
@@ -1166,3 +1302,6 @@ const injectInstaStyles = () => {
   document.head.appendChild(style);
 };
 injectInstaStyles();
+
+export default memo(Home);
+
