@@ -1,5 +1,7 @@
-import React, { useState, useMemo, useCallback, memo } from 'react';
-import { Calendar, Users, Clock, Phone, MapPin, ChevronRight, Heart, MessageCircle, Star, Sparkles, Send } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useCallback, memo } from 'react';
+import { Calendar, Users, Clock, Phone, MapPin, ChevronRight, Heart, MessageCircle, Star, Sparkles, Send, Video } from 'lucide-react';
+
+
 import shabuHero from '../assets/shabushabu_hero.jpg';
 import mushroomBeefShabu from '../assets/mushroom_beef_shabu.jpg';
 import vegetableBeefShabu from '../assets/vegetable_beef_shabu.jpg';
@@ -7,6 +9,7 @@ import pizzaGorgonzola from '../assets/pizza_gorgonzola.jpg';
 import beefPlate from '../assets/beef_plate.jpg';
 import mushroomPlate from '../assets/mushroom_plate.jpg';
 import aboutMushroomShabu from '../assets/about_mushroom_shabu.jpg';
+import baseballViewReel from '../assets/baseball_view_reel.jpg';
 
 // Static Data Constants (Extracted outside to avoid re-allocation on re-renders)
 const MENU_ITEMS = [
@@ -69,13 +72,14 @@ const MENU_ITEMS = [
 ];
 
 const INSTAGRAM_POSTS = [
-  { id: 1, img: pizzaGorgonzola, likes: 342, comments: 48, desc: '갓 구워 노릇노릇 고소한 고르곤졸라 피자에 꿀 한 입! 보문산 나들이 후 꿀조합 피자 어떠세요? 🍕🍯', tag: '#유씨네부엌 #고르곤졸라피자 #보문산맛집' },
-  { id: 2, img: mushroomBeefShabu, likes: 289, comments: 34, desc: '노루궁뎅이버섯과 동충하초가 가득! 진하게 우려낸 버섯 소고기 샤브샤브로 건강한 한 끼 채우세요 🍄🍲', tag: '#버섯소고기샤브 #대전샤브샤브' },
-  { id: 3, img: shabuHero, likes: 412, comments: 62, desc: '샤브샤브와 피자를 동시에! 온 가족이 함께 즐기기 좋은 유씨네부엌 시그니처 엉뚱샤브 세트 💚', tag: '#엉뚱샤브 #대전가족외식 #보문산등산' },
-  { id: 4, img: vegetableBeefShabu, likes: 256, comments: 29, desc: '매일 아침 공수하는 신선한 친환경 야채와 야들야들 등심 소고기! 담백하고 시원한 국물이 최고입니다 🥬🥩', tag: '#야채소고기샤브 #대전중구맛집' },
-  { id: 5, img: beefPlate, likes: 310, comments: 41, desc: '마블링이 촘촘한 특수부위 부채살 수북하게 탑 쌓아 드립니다! 고기 좋아하시는 분들 모이세요 😉🥩', tag: '#부채살추가 #샤브샤브고기' },
-  { id: 6, img: mushroomPlate, likes: 378, comments: 55, desc: '신선함이 살아있는 버섯 한접시 추가! 영양 풍부한 황금팽이와 다양한 버섯으로 풍성한 샤브 완성 🍄✨', tag: '#버섯한접시 #대전맛집 #유씨네부엌' }
+  { id: 1, img: baseballViewReel, likes: 1559, comments: 84, isReel: true, desc: '📍 보문산 유씨네부엌 뷰! 대전 야구장(한화생명 볼파크)이 내려다보이는 뷰맛집 명당에서 신선한 샤브샤브 즐기세요! ⚾️⛰️', tag: '#유씨네부엌 #대전야구장뷰 #보문산전망대 #한화생명볼파크' },
+  { id: 2, img: pizzaGorgonzola, likes: 342, comments: 48, desc: '갓 구워 노릇노릇 고소한 고르곤졸라 피자에 꿀 한 입! 보문산 나들이 후 꿀조합 피자 어떠세요? 🍕🍯', tag: '#유씨네부엌 #고르곤졸라피자 #보문산맛집' },
+  { id: 3, img: mushroomBeefShabu, likes: 289, comments: 34, desc: '노루궁뎅이버섯과 동충하초가 가득! 진하게 우려낸 버섯 소고기 샤브샤브로 건강한 한 끼 채우세요 🍄🍲', tag: '#버섯소고기샤브 #대전샤브샤브' },
+  { id: 4, img: shabuHero, likes: 412, comments: 62, desc: '샤브샤브와 피자를 동시에! 온 가족이 함께 즐기기 좋은 유씨네부엌 시그니처 엉뚱샤브 세트 💚', tag: '#엉뚱샤브 #대전가족외식 #보문산등산' },
+  { id: 5, img: vegetableBeefShabu, likes: 256, comments: 29, desc: '매일 아침 공수하는 신선한 친환경 야채와 야들야들 등심 소고기! 담백하고 시원한 국물이 최고입니다 🥬🥩', tag: '#야채소고기샤브 #대전중구맛집' },
+  { id: 6, img: beefPlate, likes: 310, comments: 41, desc: '마블링이 촘촘한 특수부위 부채살 수북하게 탑 쌓아 드립니다! 고기 좋아하시는 분들 모이세요 😉🥩', tag: '#부채살추가 #샤브샤브고기' }
 ];
+
 
 const REVIEWS = [
   { name: '김*현', rating: 5, date: '2026.07.10', content: '부모님 모시고 갔는데 버섯 종류도 다양하고 야채가 정말 신선해요! 피자랑 샤브샤브 조합이 좀 엉뚱하다고 생각했는데 진짜 맛있게 먹었습니다. 사장님도 넘 유쾌하고 친절해요.', source: '네이버 예약 방문자' },
@@ -86,8 +90,24 @@ const REVIEWS = [
 function Home({ _onOpenAuth, onNavigate }) {
   const [activeMenuTab, setActiveMenuTab] = useState('all');
   
+  // Instagram posts state (synced with localStorage & admin page updates)
+  const [instaPosts, setInstaPosts] = useState(() => {
+    const saved = localStorage.getItem('ussine_insta_posts');
+    return saved ? JSON.parse(saved) : INSTAGRAM_POSTS;
+  });
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      const saved = localStorage.getItem('ussine_insta_posts');
+      if (saved) setInstaPosts(JSON.parse(saved));
+    };
+    window.addEventListener('insta_posts_updated', handleUpdate);
+    return () => window.removeEventListener('insta_posts_updated', handleUpdate);
+  }, []);
+
   // Reservation form state
   const [reserveName, setReserveName] = useState('');
+
   const [reservePhone, setReservePhone] = useState('');
   const [reserveDate, setReserveDate] = useState('');
   const [reserveTime, setReserveTime] = useState('12:00');
@@ -363,7 +383,8 @@ function Home({ _onOpenAuth, onNavigate }) {
 
           {/* Instagram Posts Grid */}
           <div style={styles.instaGrid}>
-            {INSTAGRAM_POSTS.map(post => (
+            {instaPosts.map(post => (
+
               <a 
                 key={post.id} 
                 href="https://www.instagram.com/ussine.kitchen/" 
@@ -377,12 +398,33 @@ function Home({ _onOpenAuth, onNavigate }) {
                     ...styles.instaImgBackground,
                     backgroundImage: `url(${post.img})`
                   }}>
+                    {post.isReel && (
+                      <div style={{
+                        position: 'absolute',
+                        top: '12px',
+                        right: '12px',
+                        backgroundColor: 'rgba(0, 0, 0, 0.65)',
+                        backdropFilter: 'blur(4px)',
+                        color: 'white',
+                        padding: '4px 10px',
+                        borderRadius: '20px',
+                        fontSize: '11px',
+                        fontWeight: '700',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        zIndex: 2
+                      }}>
+                        <Video size={13} color="#FF6B6B" /> REEL
+                      </div>
+                    )}
                     <div style={styles.instaHoverOverlay}>
                       <span style={styles.instaStat}><Heart size={16} fill="white" /> {post.likes}</span>
                       <span style={styles.instaStat}><MessageCircle size={16} fill="white" /> {post.comments}</span>
                     </div>
                   </div>
                 </div>
+
                 <div style={styles.instaTextContent}>
                   <p style={styles.instaDesc}>{post.desc}</p>
                   <span style={styles.instaTag}>{post.tag}</span>

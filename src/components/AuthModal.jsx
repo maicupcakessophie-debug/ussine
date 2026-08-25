@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { X, Mail, Lock, User, Phone, CheckCircle2 } from 'lucide-react';
+import { X, Mail, Lock, User, Phone, CheckCircle2, Eye, EyeOff, Sparkles, ArrowRight, ShieldCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 export default function AuthModal({ isOpen, onClose, onNavigate, onLoginSuccess }) {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
@@ -120,40 +121,35 @@ export default function AuthModal({ isOpen, onClose, onNavigate, onLoginSuccess 
     <div style={styles.overlay}>
       <div style={styles.container} className="glass anim-slide-up">
         {/* Close Button */}
-        <button style={styles.closeBtn} onClick={onClose}>
+        <button style={styles.closeBtn} onClick={onClose} aria-label="닫기">
           <X size={20} />
         </button>
 
         {successMessage ? (
           <div style={styles.successWrapper}>
-            <CheckCircle2 size={48} color="var(--success)" style={{ marginBottom: '16px' }} />
-            <h3 style={{ fontSize: '20px', fontWeight: '700', marginBottom: '8px' }}>
+            <CheckCircle2 size={52} color="var(--primary)" style={{ marginBottom: '16px' }} />
+            <h3 style={{ fontSize: '22px', fontWeight: '800', color: 'var(--primary)', marginBottom: '8px' }}>
               {isLogin ? '환영합니다!' : '가입을 환영합니다!'}
             </h3>
-            <p style={{ textAlign: 'center', fontSize: '15px' }}>{successMessage}</p>
+            <p style={{ textAlign: 'center', fontSize: '15px', color: 'var(--text-secondary)' }}>{successMessage}</p>
           </div>
         ) : (
           <div>
             <div style={styles.header}>
-              <h2 style={styles.title}>{isLogin ? '유씨네부엌 로그인' : '유씨네부엌 회원가입'}</h2>
+              <div style={styles.brandBadge}>
+                <Sparkles size={13} color="var(--primary)" />
+                <span>유씨네부엌 멤버십</span>
+              </div>
+              <h2 style={styles.title}>{isLogin ? '로그인' : '회원가입'}</h2>
               <p style={styles.subtitle}>
                 {isLogin 
-                  ? '보문산의 자연과 맛을 담은 홈페이지에 오신 것을 환영합니다.' 
-                  : '회원이 되시면 다양한 포인트 혜택을 받으실 수 있습니다.'}
+                  ? '보문산의 맛과 정성을 담은 유씨네부엌에 오신 것을 환영합니다.' 
+                  : '가입 즉시 다양한 포인트 및 할인 혜택을 제공해 드립니다.'}
               </p>
             </div>
 
             {errorMessage && (
-              <div style={{
-                padding: '10px 14px',
-                marginBottom: '16px',
-                backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                border: '1px solid rgba(239, 68, 68, 0.3)',
-                borderRadius: '8px',
-                color: '#ef4444',
-                fontSize: '13px',
-                textAlign: 'center'
-              }}>
+              <div style={styles.errorBox}>
                 {errorMessage}
               </div>
             )}
@@ -161,14 +157,14 @@ export default function AuthModal({ isOpen, onClose, onNavigate, onLoginSuccess 
             <form onSubmit={handleSubmit} style={styles.form}>
               {!isLogin && (
                 <>
-                  <div className="form-group">
-                    <label className="form-label">이름</label>
+                  <div className="form-group" style={{ marginBottom: '14px' }}>
+                    <label className="form-label" style={styles.labelStyle}>성함</label>
                     <div style={styles.inputWrapper}>
                       <User size={18} style={styles.inputIcon} />
                       <input 
                         type="text" 
                         required 
-                        placeholder="홍길동"
+                        placeholder="이름 입력 (예: 홍길동)"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         style={styles.input}
@@ -176,8 +172,8 @@ export default function AuthModal({ isOpen, onClose, onNavigate, onLoginSuccess 
                     </div>
                   </div>
 
-                  <div className="form-group">
-                    <label className="form-label">전화번호</label>
+                  <div className="form-group" style={{ marginBottom: '14px' }}>
+                    <label className="form-label" style={styles.labelStyle}>전화번호</label>
                     <div style={styles.inputWrapper}>
                       <Phone size={18} style={styles.inputIcon} />
                       <input 
@@ -193,8 +189,8 @@ export default function AuthModal({ isOpen, onClose, onNavigate, onLoginSuccess 
                 </>
               )}
 
-              <div className="form-group">
-                <label className="form-label">이메일 주소</label>
+              <div className="form-group" style={{ marginBottom: '14px' }}>
+                <label className="form-label" style={styles.labelStyle}>이메일 계정</label>
                 <div style={styles.inputWrapper}>
                   <Mail size={18} style={styles.inputIcon} />
                   <input 
@@ -208,18 +204,28 @@ export default function AuthModal({ isOpen, onClose, onNavigate, onLoginSuccess 
                 </div>
               </div>
 
-              <div className="form-group">
-                <label className="form-label">비밀번호</label>
+              <div className="form-group" style={{ marginBottom: '18px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <label className="form-label" style={styles.labelStyle}>비밀번호</label>
+                </div>
                 <div style={styles.inputWrapper}>
                   <Lock size={18} style={styles.inputIcon} />
                   <input 
-                    type="password" 
+                    type={showPassword ? 'text' : 'password'} 
                     required 
-                    placeholder="••••••••"
+                    placeholder="비밀번호 입력 (8자 이상)"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    style={styles.input}
+                    style={{ ...styles.input, paddingRight: '48px' }}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    style={styles.eyeBtn}
+                    title={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
+                  >
+                    {showPassword ? <EyeOff size={18} color="var(--primary)" /> : <Eye size={18} color="#94a3b8" />}
+                  </button>
                 </div>
               </div>
 
@@ -227,33 +233,52 @@ export default function AuthModal({ isOpen, onClose, onNavigate, onLoginSuccess 
                 type="submit" 
                 disabled={loading}
                 className="btn btn-primary"
-                style={{ width: '100%', padding: '14px', marginTop: '12px' }}
+                style={styles.submitBtn}
               >
                 {loading ? (
                   <div style={styles.spinner}></div>
                 ) : (
-                  isLogin ? '로그인하기' : '회원가입'
+                  <span>{isLogin ? '로그인 하기' : '회원가입 완료'}</span>
                 )}
               </button>
             </form>
 
-            <div style={styles.toggleWrapper}>
-              <span>{isLogin ? '아직 회원이 아니신가요?' : '이미 계정이 있으신가요?'}</span>
-              <button 
-                style={styles.toggleBtn}
-                onClick={() => {
-                  if (isLogin && onNavigate) {
+            {/* Clear, Prominent SignUp Banner Callout */}
+            {isLogin ? (
+              <div style={styles.signUpBannerCard}>
+                <div style={{ flex: 1 }}>
+                  <h4 style={styles.bannerTitle}>아직 회원이 아니신가요?</h4>
+                  <p style={styles.bannerSub}>10초 가입 시 즉시 혜택 제공!</p>
+                </div>
+                <button 
+                  type="button"
+                  style={styles.signUpHighlightBtn}
+                  onClick={() => {
                     onClose();
-                    onNavigate('/signup');
-                  } else {
-                    setIsLogin(!isLogin);
-                    setSuccessMessage('');
-                  }
-                }}
-              >
-                {isLogin ? '회원가입하기' : '로그인하기'}
-              </button>
+                    if (onNavigate) onNavigate('/signup');
+                  }}
+                >
+                  <span>✨ 회원가입</span>
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            ) : (
+              <div style={styles.toggleWrapper}>
+                <span>이미 계정이 있으신가요?</span>
+                <button 
+                  style={styles.toggleBtn}
+                  onClick={() => setIsLogin(true)}
+                >
+                  로그인 화면으로 이동
+                </button>
+              </div>
+            )}
+
+            <div style={styles.securityBadge}>
+              <ShieldCheck size={14} color="var(--primary)" />
+              <span>안전한 로컬 및 Supabase 이중 암호화 세션 제공</span>
             </div>
+
           </div>
         )}
       </div>
@@ -268,9 +293,9 @@ const styles = {
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(24, 20, 12, 0.4)',
-    backdropFilter: 'blur(8px)',
-    WebkitBackdropFilter: 'blur(8px)',
+    backgroundColor: 'rgba(15, 23, 16, 0.65)',
+    backdropFilter: 'blur(12px)',
+    WebkitBackdropFilter: 'blur(12px)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -280,44 +305,70 @@ const styles = {
   container: {
     width: '100%',
     maxWidth: '460px',
-    borderRadius: 'var(--border-radius-lg)',
-    padding: '36px',
-    boxShadow: 'var(--shadow-lg)',
+    borderRadius: '24px',
+    padding: '36px 32px',
+    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
     position: 'relative',
-    border: '1px solid rgba(255, 255, 255, 0.5)',
+    border: '1px solid rgba(255, 255, 255, 0.4)',
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
   },
   closeBtn: {
     position: 'absolute',
     top: '20px',
     right: '20px',
-    color: 'var(--text-secondary)',
-    opacity: 0.7,
+    color: 'var(--text-muted)',
+    backgroundColor: 'rgba(0, 0, 0, 0.04)',
     transition: 'var(--transition-fast)',
     padding: '8px',
     borderRadius: '50%',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
+    cursor: 'pointer',
   },
   header: {
-    marginBottom: '24px',
+    marginBottom: '22px',
     textAlign: 'center',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
   },
-  title: {
-    fontSize: '22px',
+  brandBadge: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    backgroundColor: 'rgba(26, 38, 28, 0.08)',
+    border: '1px solid rgba(26, 38, 28, 0.15)',
+    padding: '4px 12px',
+    borderRadius: '20px',
+    fontSize: '12px',
     fontWeight: '700',
     color: 'var(--primary)',
-    marginBottom: '8px',
+    marginBottom: '10px',
+  },
+  title: {
+    fontSize: '24px',
+    fontWeight: '800',
+    color: 'var(--primary)',
+    marginBottom: '6px',
+    letterSpacing: '-0.5px',
   },
   subtitle: {
-    fontSize: '14px',
+    fontSize: '13.5px',
     color: 'var(--text-secondary)',
     lineHeight: '1.5',
+    maxWidth: '340px',
   },
   form: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '4px',
+  },
+  labelStyle: {
+    fontWeight: '600',
+    fontSize: '13px',
+    color: 'var(--primary)',
+    marginBottom: '6px',
+    display: 'block'
   },
   inputWrapper: {
     position: 'relative',
@@ -327,39 +378,124 @@ const styles = {
   inputIcon: {
     position: 'absolute',
     left: '16px',
-    color: 'var(--text-muted)',
+    color: '#94a3b8',
     pointerEvents: 'none',
   },
   input: {
     width: '100%',
-    padding: '12px 16px 12px 46px',
-    fontSize: '15px',
+    padding: '13px 16px 13px 46px',
+    fontSize: '14.5px',
     fontFamily: 'var(--font-sans)',
-    borderRadius: 'var(--border-radius-md)',
-    border: '1px solid var(--border-color)',
-    backgroundColor: 'var(--bg-card)',
+    borderRadius: '12px',
+    border: '1.5px solid #e2e8f0',
+    backgroundColor: '#f8fafc',
     outline: 'none',
-    transition: 'var(--transition-smooth)',
+    transition: 'all 0.2s ease',
+    color: '#1e293b',
+  },
+  eyeBtn: {
+    position: 'absolute',
+    right: '12px',
+    background: 'none',
+    border: 'none',
+    padding: '8px',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '8px',
+    transition: 'background 0.2s ease',
+  },
+  submitBtn: {
+    width: '100%',
+    padding: '14px',
+    marginTop: '6px',
+    borderRadius: '12px',
+    fontSize: '16px',
+    fontWeight: '700',
+    boxShadow: '0 4px 14px rgba(26, 38, 28, 0.2)',
+  },
+  signUpBannerCard: {
+    marginTop: '20px',
+    padding: '14px 16px',
+    backgroundColor: 'rgba(26, 38, 28, 0.04)',
+    border: '1.5px dashed rgba(26, 38, 28, 0.2)',
+    borderRadius: '14px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+  },
+  bannerTitle: {
+    fontSize: '13.5px',
+    fontWeight: '700',
+    color: 'var(--primary)',
+    marginBottom: '2px',
+  },
+  bannerSub: {
+    fontSize: '11.5px',
+    color: 'var(--text-secondary)',
+  },
+  signUpHighlightBtn: {
+    backgroundColor: 'var(--primary)',
+    color: 'white',
+    border: 'none',
+    borderRadius: '10px',
+    padding: '8px 14px',
+    fontSize: '13px',
+    fontWeight: '700',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+    boxShadow: '0 2px 8px rgba(26, 38, 28, 0.15)',
+    whiteSpace: 'nowrap',
+    transition: 'all 0.2s ease',
   },
   toggleWrapper: {
-    marginTop: '24px',
+    marginTop: '18px',
     display: 'flex',
     justifyContent: 'center',
+    alignItems: 'center',
     gap: '8px',
-    fontSize: '14px',
+    fontSize: '13.5px',
     color: 'var(--text-secondary)',
   },
   toggleBtn: {
     color: 'var(--primary)',
     fontWeight: '700',
     textDecoration: 'underline',
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+  },
+  errorBox: {
+    padding: '10px 14px',
+    marginBottom: '16px',
+    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+    border: '1px solid rgba(239, 68, 68, 0.25)',
+    borderRadius: '10px',
+    color: '#ef4444',
+    fontSize: '13px',
+    textAlign: 'center',
+    fontWeight: '600'
   },
   successWrapper: {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: '40px 0',
+    padding: '30px 0',
+  },
+  securityBadge: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '6px',
+    marginTop: '16px',
+    fontSize: '11.5px',
+    color: 'var(--text-muted)',
+    fontWeight: '500',
   },
   spinner: {
     width: '20px',
@@ -370,3 +506,4 @@ const styles = {
     animation: 'spin 0.8s linear infinite',
   }
 };
+

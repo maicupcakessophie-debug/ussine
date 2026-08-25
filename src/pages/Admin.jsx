@@ -1,12 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Users, TrendingUp, CreditCard, RefreshCw, Filter, Search, Download, 
-  ChevronLeft, ChevronRight, BarChart3, Award, MessageCircle, MessageSquare, Mail, Send, CheckCircle2, X
+  ChevronLeft, ChevronRight, BarChart3, Award, MessageCircle, MessageSquare, Mail, Send, CheckCircle2, X,
+  Camera, Image, Plus, Trash2, Video
 } from 'lucide-react';
+
 import { sendSMS, sendKakaoAlimtalk } from '../lib/solapi';
+import baseballViewReel from '../assets/baseball_view_reel.jpg';
+import pizzaGorgonzola from '../assets/pizza_gorgonzola.jpg';
+import mushroomBeefShabu from '../assets/mushroom_beef_shabu.jpg';
+import shabuHero from '../assets/shabushabu_hero.jpg';
+import vegetableBeefShabu from '../assets/vegetable_beef_shabu.jpg';
+import beefPlate from '../assets/beef_plate.jpg';
 
-
-// Large set of initial mock customers for filtering and sorting
 const INITIAL_CUSTOMERS = [
   { id: 1, name: '김지민', gender: '여성', age: 28, tier: 'VIP', count: 18, amount: 480000, points: 24000, date: '2026-07-14', lastVisit: '2026-07-14 12:40' },
   { id: 2, name: '박태양', gender: '남성', age: 34, tier: 'Gold', count: 8, amount: 210000, points: 10500, date: '2026-07-13', lastVisit: '2026-07-13 18:30' },
@@ -25,9 +31,95 @@ const INITIAL_CUSTOMERS = [
   { id: 15, name: '김종국', gender: '남성', age: 47, tier: 'VIP', count: 14, amount: 410000, points: 20500, date: '2026-06-30', lastVisit: '2026-06-30 18:45' }
 ];
 
+const DEFAULT_INSTA_POSTS = [
+  { id: 1, img: baseballViewReel, likes: 1559, comments: 84, isReel: true, desc: '📍 보문산 유씨네부엌 뷰! 대전 야구장(한화생명 볼파크)이 내려다보이는 뷰맛집 명당에서 신선한 샤브샤브 즐기세요! ⚾️⛰️', tag: '#유씨네부엌 #대전야구장뷰 #보문산전망대 #한화생명볼파크' },
+  { id: 2, img: pizzaGorgonzola, likes: 342, comments: 48, isReel: false, desc: '갓 구워 노릇노릇 고소한 고르곤졸라 피자에 꿀 한 입! 보문산 나들이 후 꿀조합 피자 어떠세요? 🍕🍯', tag: '#유씨네부엌 #고르곤졸라피자 #보문산맛집' },
+  { id: 3, img: mushroomBeefShabu, likes: 289, comments: 34, isReel: false, desc: '노루궁뎅이버섯과 동충하초가 가득! 진하게 우려낸 버섯 소고기 샤브샤브로 건강한 한 끼 채우세요 🍄🍲', tag: '#버섯소고기샤브 #대전샤브샤브' },
+  { id: 4, img: shabuHero, likes: 412, comments: 62, isReel: false, desc: '샤브샤브와 피자를 동시에! 온 가족이 함께 즐기기 좋은 유씨네부엌 시그니처 엉뚱샤브 세트 💚', tag: '#엉뚱샤브 #대전가족외식 #보문산등산' },
+  { id: 5, img: vegetableBeefShabu, likes: 256, comments: 29, isReel: false, desc: '매일 아침 공수하는 신선한 친환경 야채와 야들야들 등심 소고기! 담백하고 시원한 국물이 최고입니다 🥬🥩', tag: '#야채소고기샤브 #대전중구맛집' },
+  { id: 6, img: beefPlate, likes: 310, comments: 41, isReel: false, desc: '마블링이 촘촘한 특수부위 부채살 수북하게 탑 쌓아 드립니다! 고기 좋아하시는 분들 모이세요 😉🥩', tag: '#부채살추가 #샤브샤브고기' }
+];
+
 export default function Admin() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [customers, setCustomers] = useState(INITIAL_CUSTOMERS);
+  
+  // Instagram feed management state
+  const [instaPosts, setInstaPosts] = useState(() => {
+    const saved = localStorage.getItem('ussine_insta_posts');
+    return saved ? JSON.parse(saved) : DEFAULT_INSTA_POSTS;
+  });
+
+  const [newInstaForm, setNewInstaForm] = useState({
+    imgUrl: '',
+    imgPreview: '',
+    desc: '',
+    tag: '#유씨네부엌 #보문산맛집',
+    likes: 150,
+    comments: 20,
+    isReel: false,
+    linkUrl: 'https://www.instagram.com/ussine.kitchen/'
+  });
+
+  const handleInstaImageUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setNewInstaForm(prev => ({
+          ...prev,
+          imgPreview: reader.result,
+          imgUrl: reader.result
+        }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleAddInstaPost = (e) => {
+    e.preventDefault();
+    if (!newInstaForm.imgUrl && !newInstaForm.imgPreview) {
+      alert('이미지를 업로드하거나 이미지 URL을 입력해주세요.');
+      return;
+    }
+    const newPost = {
+      id: Date.now(),
+      img: newInstaForm.imgPreview || newInstaForm.imgUrl,
+      desc: newInstaForm.desc,
+      tag: newInstaForm.tag,
+      likes: parseInt(newInstaForm.likes) || 100,
+      comments: parseInt(newInstaForm.comments) || 10,
+      isReel: newInstaForm.isReel,
+      linkUrl: newInstaForm.linkUrl
+    };
+
+    const updated = [newPost, ...instaPosts];
+    setInstaPosts(updated);
+    localStorage.setItem('ussine_insta_posts', JSON.stringify(updated));
+    window.dispatchEvent(new CustomEvent('insta_posts_updated'));
+
+    alert('신규 인스타그램 포스트가 성공적으로 등록되었습니다! 홈페이지에 즉시 반영됩니다.');
+    setNewInstaForm({
+      imgUrl: '',
+      imgPreview: '',
+      desc: '',
+      tag: '#유씨네부엌 #보문산맛집',
+      likes: 150,
+      comments: 20,
+      isReel: false,
+      linkUrl: 'https://www.instagram.com/ussine.kitchen/'
+    });
+  };
+
+  const handleDeleteInstaPost = (id) => {
+    if (window.confirm('해당 인스타그램 포스트를 삭제하시겠습니까?')) {
+      const updated = instaPosts.filter(p => p.id !== id);
+      setInstaPosts(updated);
+      localStorage.setItem('ussine_insta_posts', JSON.stringify(updated));
+      window.dispatchEvent(new CustomEvent('insta_posts_updated'));
+    }
+  };
+
   
   // Real-time live log simulation state
   const [liveLogs, setLiveLogs] = useState([
@@ -362,6 +454,17 @@ export default function Admin() {
             <BarChart3 size={18} />
             통계/리포트
           </button>
+
+          <button 
+            onClick={() => setActiveTab('instagram')} 
+            style={{
+              ...styles.sidebarLink,
+              ...(activeTab === 'instagram' ? styles.sidebarLinkActive : {})
+            }}
+          >
+            <Camera size={18} />
+            인스타그램 관리
+          </button>
         </div>
 
         <div style={styles.sidebarFooter}>
@@ -385,7 +488,9 @@ export default function Admin() {
               {activeTab === 'dashboard' && '경영 실시간 대시보드'}
               {activeTab === 'customers' && '고객 정보 통합 관리'}
               {activeTab === 'reports' && '매출 및 통계 리포트'}
+              {activeTab === 'instagram' && '인스타그램 피드 및 미디어 관리'}
             </h2>
+
             {activeTab === 'dashboard' && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: '12px' }}>
                 <span className="live-indicator"></span>
@@ -1032,6 +1137,222 @@ export default function Admin() {
 
           </div>
         )}
+
+        {/* 4. INSTAGRAM MANAGEMENT TAB */}
+        {activeTab === 'instagram' && (
+          <div style={styles.tabContent} className="anim-fade">
+            
+            {/* New Instagram Post Form Card */}
+            <div style={{ ...styles.filterPanel, marginBottom: '24px' }} className="card">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
+                <Camera size={20} color="var(--primary)" />
+                <h3 style={{ fontSize: '18px', fontWeight: '800', color: 'var(--primary)' }}>신규 인스타그램 피드 포스트 등록</h3>
+              </div>
+
+              <form onSubmit={handleAddInstaPost}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', marginBottom: '16px' }}>
+                  
+                  {/* Image Upload / URL */}
+                  <div className="form-group">
+                    <label className="form-label">게시물 사진 (파일 업로드 또는 이미지 URL)</label>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        onChange={handleInstaImageUpload}
+                        className="form-input" 
+                        style={{ padding: '6px' }}
+                      />
+                      <input 
+                        type="text" 
+                        placeholder="또는 이미지 URL 직접 입력 (https://...)" 
+                        className="form-input"
+                        value={newInstaForm.imgUrl.startsWith('data:') ? '' : newInstaForm.imgUrl}
+                        onChange={(e) => setNewInstaForm(prev => ({ ...prev, imgUrl: e.target.value, imgPreview: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Preview Box */}
+                  <div className="form-group">
+                    <label className="form-label">이미지 미리보기</label>
+                    <div style={{
+                      height: '100px',
+                      borderRadius: 'var(--border-radius-md)',
+                      backgroundColor: 'var(--bg-secondary)',
+                      border: '1px dashed var(--border-color)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justify: 'center',
+                      overflow: 'hidden',
+                      backgroundImage: newInstaForm.imgPreview ? `url(${newInstaForm.imgPreview})` : 'none',
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center'
+                    }}>
+                      {!newInstaForm.imgPreview && (
+                        <span style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <Image size={16} /> 사진을 선택하면 미리보기가 나옵니다
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                </div>
+
+                <div className="form-group" style={{ marginBottom: '16px' }}>
+                  <label className="form-label">게시물 문구 (설명글)</label>
+                  <textarea 
+                    rows={3} 
+                    required 
+                    className="form-input" 
+                    placeholder="예: 갓 구워 노릇노릇 고소한 고르곤졸라 피자에 꿀 한 입! 보문산 나들이 후 어떠세요?"
+                    value={newInstaForm.desc}
+                    onChange={(e) => setNewInstaForm(prev => ({ ...prev, desc: e.target.value }))}
+                    style={{ resize: 'vertical' }}
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '20px' }}>
+                  <div className="form-group">
+                    <label className="form-label">해시태그 (#)</label>
+                    <input 
+                      type="text" 
+                      className="form-input" 
+                      placeholder="#유씨네부엌 #보문산맛집"
+                      value={newInstaForm.tag}
+                      onChange={(e) => setNewInstaForm(prev => ({ ...prev, tag: e.target.value }))}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">좋아요 수 / 댓글 수</label>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <input 
+                        type="number" 
+                        className="form-input" 
+                        placeholder="좋아요 수" 
+                        value={newInstaForm.likes}
+                        onChange={(e) => setNewInstaForm(prev => ({ ...prev, likes: e.target.value }))}
+                      />
+                      <input 
+                        type="number" 
+                        className="form-input" 
+                        placeholder="댓글 수" 
+                        value={newInstaForm.comments}
+                        onChange={(e) => setNewInstaForm(prev => ({ ...prev, comments: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">컨텐츠 타입</label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', padding: '10px 14px', backgroundColor: 'var(--bg-secondary)', borderRadius: 'var(--border-radius-md)', border: '1px solid var(--border-color)', height: '42px' }}>
+                      <input 
+                        type="checkbox" 
+                        checked={newInstaForm.isReel}
+                        onChange={(e) => setNewInstaForm(prev => ({ ...prev, isReel: e.target.checked }))}
+                      />
+                      <span style={{ fontSize: '13px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <Video size={16} color="#FF6B6B" /> 릴스 (Reel) 동영상 뱃지 적용
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button type="submit" className="btn btn-primary" style={{ padding: '12px 24px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Plus size={18} />
+                    인스타그램 포스트 등록하기
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* Currently Registered Posts Grid View */}
+            <div style={styles.dashboardPanel} className="card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                <h3 style={{ fontSize: '18px', fontWeight: '800', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Camera size={20} /> 현재 게시 중인 인스타그램 피드 목록 ({instaPosts.length}개)
+                </h3>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  * 여기서 변경/삭제된 항목은 홈페이지에 실시간 자동 반영됩니다.
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
+                {instaPosts.map((post) => (
+                  <div key={post.id} className="card" style={{ padding: '0', overflow: 'hidden', border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column' }}>
+                    {/* Thumbnail Image */}
+                    <div style={{
+                      height: '180px',
+                      backgroundImage: `url(${post.img})`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                      position: 'relative'
+                    }}>
+                      {post.isReel && (
+                        <div style={{
+                          position: 'absolute',
+                          top: '10px',
+                          right: '10px',
+                          backgroundColor: 'rgba(0,0,0,0.7)',
+                          color: 'white',
+                          padding: '3px 8px',
+                          borderRadius: '12px',
+                          fontSize: '11px',
+                          fontWeight: '700',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}>
+                          <Video size={12} color="#FF6B6B" /> REEL
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Content */}
+                    <div style={{ padding: '16px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                      <div>
+                        <p style={{ fontSize: '13px', color: 'var(--text-primary)', lineHeight: '1.5', marginBottom: '8px', wordBreak: 'break-word' }}>
+                          {post.desc}
+                        </p>
+                        <p style={{ fontSize: '12px', color: 'var(--primary)', fontWeight: '600', marginBottom: '12px' }}>
+                          {post.tag}
+                        </p>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-color)', paddingTop: '12px', marginTop: '8px' }}>
+                        <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                          ❤️ {post.likes} · 💬 {post.comments}
+                        </span>
+                        <button 
+                          onClick={() => handleDeleteInstaPost(post.id)}
+                          style={{
+                            padding: '6px 12px',
+                            backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                            color: 'var(--danger)',
+                            border: '1px solid var(--danger)',
+                            borderRadius: 'var(--border-radius-sm)',
+                            fontSize: '12px',
+                            fontWeight: '600',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px'
+                          }}
+                        >
+                          <Trash2 size={14} /> 삭제
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+          </div>
+        )}
+
 
       </div>
 

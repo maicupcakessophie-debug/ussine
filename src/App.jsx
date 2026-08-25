@@ -123,14 +123,15 @@ export default function App() {
 
       {/* Main Pages Routing with Suspense Code Splitting */}
       <Suspense fallback={<PageLoader />}>
-        {currentPath.replace(/\/$/, '') === '/admin' ? (
+        {currentPath.toLowerCase().split('?')[0].replace(/\/$/, '') === '/admin' ? (
           <Admin user={user} isAdmin={isAdmin} />
-        ) : currentPath.replace(/\/$/, '') === '/signup' ? (
+        ) : currentPath.toLowerCase().split('?')[0].replace(/\/$/, '') === '/signup' ? (
           <SignUp onNavigate={navigate} onOpenAuth={handleOpenAuth} />
         ) : (
           <Home _onOpenAuth={handleOpenAuth} onNavigate={navigate} user={user} />
         )}
       </Suspense>
+
 
 
       {/* Authentication Dialog overlay */}
